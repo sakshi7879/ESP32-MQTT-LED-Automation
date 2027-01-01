@@ -1,0 +1,255 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>ESP32 MQTT LED Controller</title>
+
+    <!-- MQTT JavaScript Library -->
+    <script src="https://unpkg.com/mqtt@5.15.2/dist/mqtt.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: #101827;
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 420px;
+            background: #1e293b;
+            padding: 30px;
+            border-radius: 18px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #94a3b8;
+            margin-bottom: 25px;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 8px 0;
+            border: none;
+            border-radius: 8px;
+            background: #334155;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            width: 100%;
+            padding: 13px;
+            margin-top: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+        }
+
+        .connect {
+            background: #0d9488;
+            color: white;
+        }
+
+        .on {
+            background: #22c55e;
+            color: white;
+        }
+
+        .off {
+            background: #ef4444;
+            color: white;
+        }
+
+        #status {
+            margin: 20px 0;
+            color: #facc15;
+        }
+
+        #ledStatus {
+            font-size: 20px;
+            margin: 20px 0;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>ESP32 LED Controller</h1>
+
+    <p class="subtitle">MQTT Based IoT Dashboard</p>
+
+    <input
+        type="text"
+        id="username"
+        placeholder="EMQX Username"
+    >
+
+    <input
+        type="password"
+        id="password"
+        placeholder="EMQX Password"
+    >
+
+    <button class="connect" id="connectBtn" onclick="connectMQTT()">
+        Connect to EMQX
+    </button>
+
+    <p id="status">Status: Disconnected</p>
+
+    <div id="ledStatus">LED: UNKNOWN</div>
+
+    <button class="on" id="onBtn" onclick="sendCommand('ON')" disabled>
+        TURN LED ON
+    </button>
+
+    <button class="off" id="offBtn" onclick="sendCommand('OFF')" disabled>
+        TURN LED OFF
+    </button>
+
+</div>
+
+<script>
+
+    const broker =
+        "wss://uc01a181.aka.ap-southeast-1.emqxsl.com:8084/mqtt";
+
+    const topic = "esp32/led/control";
+
+    let client = null;
+
+    // Connect to MQTT Broker
+    function connectMQTT() {
+
+        const username =
+            document.getElementById("username").value.trim();
+
+        const password =
+            document.getElementById("password").value;
+
+        if (!username || !password) {
+            alert("Please enter your EMQX username and password");
+            return;
+        }
+
+        document.getElementById("status").innerText =
+            "Status: Connecting...";
+
+        client = mqtt.connect(broker, {
+
+            clientId: "web_dashboard_" +
+                Math.random().toString(16).substring(2, 10),
+
+            username: username,
+            password: password,
+
+            clean: true,
+            connectTimeout: 10000,
+            reconnectPeriod: 3000
+
+        });
+
+        client.on("connect", function () {
+
+            document.getElementById("status").innerText =
+                "Status: Connected to EMQX";
+
+            document.getElementById("connectBtn").disabled = true;
+
+            document.getElementById("onBtn").disabled = false;
+            document.getElementById("offBtn").disabled = false;
+
+            console.log("MQTT Connected!");
+
+        });
+
+        client.on("error", function (error) {
+
+            document.getElementById("status").innerText =
+                "MQTT Error: " + error.message;
+
+            console.error("MQTT Error:", error);
+
+        });
+
+        client.on("reconnect", function () {
+
+            document.getElementById("status").innerText =
+                "Status: Reconnecting...";
+
+        });
+
+        client.on("close", function () {
+
+            document.getElementById("status").innerText =
+                "Status: Disconnected";
+
+            document.getElementById("connectBtn").disabled = false;
+
+            document.getElementById("onBtn").disabled = true;
+            document.getElementById("offBtn").disabled = true;
+
+        });
+
+    }
+
+
+    // Send LED command
+    function sendCommand(command) {
+
+        if (client && client.connected) {
+
+            client.publish(topic, command, { qos: 0 }, function (error) {
+
+                if (error) {
+
+                    console.error("Publish failed:", error);
+                    document.getElementById("status").innerText =
+                        "Command failed";
+
+                    return;
+                }
+
+                document.getElementById("ledStatus").innerText =
+                    "LED Command: " + command;
+
+                console.log("Command sent:", command);
+
+            });
+
+        }
+
+    }
+
+</script>
+
+</body>
+</html>

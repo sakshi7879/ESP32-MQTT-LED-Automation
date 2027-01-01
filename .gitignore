@@ -1,0 +1,32 @@
+# ESP-IDF build and generated files
+/build/
+/sdkconfig
+/sdkconfig.old
+
+# ESP-IDF Component Manager downloads
+/managed_components/
+/dependencies.lock
+
+# ESP-IDF logs and IDE metadata
+*.log
+compile_commands.json
+.vscode/*.db
+.vscode/.cache/
+
+# Secrets and local environment files
+.env
+.env.*
+*.pem
+*.key
+
+# Python artifacts
+__pycache__/
+*.py[cod]
+.venv/
+
+# OS-generated files
+.DS_Store
+Thumbs.db
+#certificates/
+*.crt
+*.key
